@@ -1,6 +1,6 @@
 {
 	"name": "@configg/oxc",
-	"version": "0.1.19",
+	"version": "0.1.20",
 	"description": "oxfmt and oxlint presets",
 	"keywords": [
 		"config",
@@ -35,7 +35,7 @@
 		"provenance": true
 	},
 	"dependencies": {
-		"@configg/oxlint-plugin": "0.1.19",
+		"@configg/oxlint-plugin": "0.1.20",
 		"@oxlint/plugins": "^1.83.0"
 	},
 	"peerDependencies": {

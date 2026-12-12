@@ -21,6 +21,10 @@ const configgPlugin = {
 const sharedRules = {
 	// Array method callbacks take their parameter types from the call; a named result type goes in its type argument
 	'configg/prefer-inferred-types': 'error',
+	// Backticks only where a template literal needs them: `${}`, a tag or a line break
+	'configg/prefer-string-literals': 'error',
+	// `${value}` turns a value into a string, and typescript/restrict-template-expressions checks what goes in
+	'configg/prefer-template-coercion': 'error',
 	// Only the first line of a wrapped `//` comment needs a capital. Tool pragmas that must stay lowercase are skipped;
 	// oxlint already skips its own and ESLint's directives, `prettier-ignore`, `istanbul` and `jshint`.
 	'eslint/capitalized-comments': [
@@ -41,6 +45,10 @@ const sharedRules = {
 	'eslint/max-lines-per-function': ['warn', { max: 100, skipBlankLines: true, skipComments: true }],
 	'eslint/max-statements': ['warn', { max: 30 }],
 	'eslint/no-continue': 'off',
+	// Its fix for `'' + value` is `String(value)`, which configg/prefer-template-coercion rejects; eslint/prefer-template
+	// already reports the concatenation
+	'eslint/no-implicit-coercion': ['warn', { string: false }],
+	'eslint/prefer-template': 'error',
 	// Both require-await rules: typescript/promise-function-async makes promise-returning functions async without an await.
 	'eslint/require-await': 'off',
 	'import/prefer-default-export': 'off',

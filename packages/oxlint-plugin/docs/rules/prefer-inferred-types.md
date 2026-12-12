@@ -7,9 +7,9 @@ Category: **Suggestion**. On as an error in both base presets, `configs.client` 
 Reports type annotations around array methods that inference already covers:
 
 - **Callback parameters.** A callback passed to `map`, `flatMap`, `filter`, `reduce`, `reduceRight`, `find`, `findIndex`, `findLast`, `findLastIndex`, `some`, `every`, `forEach`, `sort` or `toSorted`, or as `Array.from`'s second argument, takes its parameter types from the array.
-- **Result annotations.** A variable or class field set from `map`, `flatMap`, `filter`, `reduce`, `reduceRight`, `Array.from`, `Array.of` or `Object.fromEntries` and annotated with the call's result type. Drop the annotation, and pass the type as the call's type argument (`.map<T>()`) if it needs a name.
+- **Result annotations.** A variable or class field set from `map`, `flatMap`, `filter`, `reduce`, `reduceRight`, `Array.from`, `Array.of` or `Object.fromEntries` and annotated with the call's result type. Drop the annotation, and pass the type as the call's type argument (`.map<T>()`) if it needs a name. A mapping `Array.from` takes two, the source and result element types (`Array.from<T, U>()`). `filter` only has a type parameter for a callback with a type predicate (`(user): user is Admin => …`), so for any other callback the message only says to drop the annotation.
 
-It leaves annotations that say more than a type argument can: `readonly` arrays, tuples, and records keyed by anything but `string`.
+It leaves annotations that say more than a type argument can: `readonly` arrays, tuples, `readonly` index signatures, and records keyed by anything but `string`. It also leaves an explicit `this` parameter, which the array doesn't type.
 
 Oxlint's JavaScript plugins get no type information, so the rule matches syntax only. It doesn't catch other annotations that repeat an inferred type.
 

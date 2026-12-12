@@ -1,5 +1,15 @@
 import { defineRule, type ESTree } from '@oxlint/plugins'
 
+import {
+	type Callback,
+	hasTypePredicate,
+	isArrayType,
+	isCallback,
+	isGlobalName,
+	isStringRecordType,
+	methodCall,
+} from '../shared/syntax.ts'
+
 /** Array methods whose callback TypeScript types from the array, so an annotation on its parameters is redundant. */
 const CALLBACK_METHODS = new Set([
 	'every',
@@ -18,18 +28,11 @@ const CALLBACK_METHODS = new Set([
 	'toSorted',
 ])
 
-/** Callback methods that take a type parameter, which is where a type for the callback belongs. */
-const GENERIC_CALLBACK_METHODS = new Set([
-	'.filter',
-	'.flatMap',
-	'.map',
-	'.reduce',
-	'.reduceRight',
-	'Array.from',
-])
+/** Callback methods whose type parameter is what the callback returns, which is where a type for it belongs. */
+const GENERIC_CALLBACK_METHODS = new Set(['flatMap', 'map', 'reduce', 'reduceRight'])
 
-/** Array methods whose type parameter is the result's element type (`filter`'s needs a type-predicate callback). */
-const ELEMENT_TYPE_METHODS = new Set(['filter', 'flatMap', 'map'])
+/** Array methods whose type parameter is the result's element type. */
+const ELEMENT_TYPE_METHODS = new Set(['flatMap', 'map'])
 
 /** Array methods whose type parameter is the whole result type. */
 const RESULT_TYPE_METHODS = new Set(['reduce', 'reduceRight'])
@@ -37,113 +40,50 @@ const RESULT_TYPE_METHODS = new Set(['reduce', 'reduceRight'])
 /** Static `Array` methods whose type parameter is the result's element type. */
 const ARRAY_STATIC_METHODS = new Set(['from', 'of'])
 
-interface MethodCall {
-	readonly name: string
-	readonly object: ESTree.Expression
-	readonly call: ESTree.CallExpression
+/** `Array.from` takes a second type argument, the result's element type, when it maps. */
+function arrayFromCall(call: ESTree.CallExpression): string {
+	return call.arguments.length > 1 ? 'Array.from<T, U>()' : 'Array.from<T>()'
 }
 
-function unwrap(node: ESTree.Expression): ESTree.Expression {
-	let current = node
-
-	while (current.type === 'ParenthesizedExpression' || current.type === 'ChainExpression') {
-		current = current.expression
-	}
-
-	return current
-}
-
-/** The method name and receiver of a call such as `items.map(…)`, `items?.map(…)` or `Array.from(…)`. */
-function methodCall(node: ESTree.Expression): MethodCall | null {
-	const call = unwrap(node)
-
-	if (call.type !== 'CallExpression') {
-		return null
-	}
-
-	const callee = unwrap(call.callee)
-
-	if (
-		callee.type !== 'MemberExpression' ||
-		callee.computed ||
-		callee.property.type !== 'Identifier'
-	) {
-		return null
-	}
-
-	return { name: callee.property.name, object: callee.object, call }
-}
-
-function isGlobalName(node: ESTree.Expression, name: string): boolean {
-	const unwrapped = unwrap(node)
-
-	return unwrapped.type === 'Identifier' && unwrapped.name === name
-}
-
-function isArrayType(type: ESTree.TSType): boolean {
-	if (type.type === 'TSArrayType') {
-		return true
-	}
-
-	if (type.type === 'TSParenthesizedType') {
-		return isArrayType(type.typeAnnotation)
-	}
-
-	return (
-		type.type === 'TSTypeReference' &&
-		type.typeName.type === 'Identifier' &&
-		type.typeName.name === 'Array'
-	)
-}
-
-function isStringRecordType(type: ESTree.TSType): boolean {
-	if (
-		type.type === 'TSTypeReference' &&
-		type.typeName.type === 'Identifier' &&
-		type.typeName.name === 'Record'
-	) {
-		return type.typeArguments?.params[0]?.type === 'TSStringKeyword'
-	}
-
-	if (type.type !== 'TSTypeLiteral' || type.members.length !== 1) {
-		return false
-	}
-
-	const [member] = type.members
-
-	return (
-		member?.type === 'TSIndexSignature' &&
-		member.parameters[0]?.typeAnnotation.typeAnnotation.type === 'TSStringKeyword'
-	)
+interface ResultReport {
+	readonly messageId: 'resultAnnotation' | 'redundantResultAnnotation'
+	readonly call: string
 }
 
 /**
- * The call the annotation could move into as a type argument, written for the message: `.map<T>()`. Readonly arrays,
- * tuples and other shapes the type argument can't produce stay allowed, since the annotation says something there.
+ * How to report an annotation on the result of `initializer`, with the call it could move into as a type argument,
+ * written for the message: `.map<T>()`. Readonly arrays, tuples and other shapes the type argument can't produce stay
+ * allowed, since the annotation says something there.
  */
-function typeArgumentTarget(type: ESTree.TSType, initializer: ESTree.Expression): string | null {
+function resultReport(type: ESTree.TSType, initializer: ESTree.Expression): ResultReport | null {
 	const target = methodCall(initializer)
 
 	if (target === null) {
 		return null
 	}
 
-	const { name, object } = target
+	const { name, object, call } = target
 
-	if (RESULT_TYPE_METHODS.has(name)) {
-		return `.${name}<T>()`
+	if (RESULT_TYPE_METHODS.has(name) || (ELEMENT_TYPE_METHODS.has(name) && isArrayType(type))) {
+		return { messageId: 'resultAnnotation', call: `.${name}<T>()` }
 	}
 
-	if (ELEMENT_TYPE_METHODS.has(name) && isArrayType(type)) {
-		return `.${name}<T>()`
+	// `filter<S>()` only exists for a type-predicate callback; for any other, the call already returns the array's type
+	if (name === 'filter' && isArrayType(type)) {
+		return hasTypePredicate(call.arguments[0])
+			? { messageId: 'resultAnnotation', call: '.filter<T>()' }
+			: { messageId: 'redundantResultAnnotation', call: '.filter()' }
 	}
 
 	if (ARRAY_STATIC_METHODS.has(name) && isGlobalName(object, 'Array') && isArrayType(type)) {
-		return `Array.${name}<T>()`
+		return {
+			messageId: 'resultAnnotation',
+			call: name === 'from' ? arrayFromCall(call) : `Array.${name}<T>()`,
+		}
 	}
 
 	if (name === 'fromEntries' && isGlobalName(object, 'Object') && isStringRecordType(type)) {
-		return 'Object.fromEntries<T>()'
+		return { messageId: 'resultAnnotation', call: 'Object.fromEntries<T>()' }
 	}
 
 	return null
@@ -154,23 +94,26 @@ function parameterAnnotation(parameter: ESTree.ParamPattern): ESTree.TSTypeAnnot
 		return parameter.left.typeAnnotation ?? null
 	}
 
-	if (parameter.type === 'TSParameterProperty') {
+	// An explicit `this` parameter types the callback's `this`, which the array doesn't
+	if (
+		parameter.type === 'TSParameterProperty' ||
+		(parameter.type === 'Identifier' && parameter.name === 'this')
+	) {
 		return null
 	}
 
 	return parameter.typeAnnotation ?? null
 }
 
-type Callback = ESTree.ArrowFunctionExpression | ESTree.Function
-
-function isCallback(node: ESTree.Node | undefined): node is Callback {
-	return node?.type === 'ArrowFunctionExpression' || node?.type === 'FunctionExpression'
+interface TypedCallback {
+	readonly method: string
+	readonly callback: Callback
+	/** The call with the type argument a type for the callback belongs in, or null when the method has none. */
+	readonly generic: string | null
 }
 
 /** The callback of an array method call, whose parameters the call already types. */
-function typedCallback(
-	node: ESTree.CallExpression,
-): { readonly method: string; readonly callback: Callback } | null {
+function typedCallback(node: ESTree.CallExpression): TypedCallback | null {
 	const target = methodCall(node)
 
 	if (target === null) {
@@ -181,12 +124,21 @@ function typedCallback(
 	const [first, second] = call.arguments
 
 	if (name === 'from' && isGlobalName(object, 'Array')) {
-		return isCallback(second) ? { method: 'Array.from', callback: second } : null
+		return isCallback(second)
+			? { method: 'Array.from', callback: second, generic: arrayFromCall(call) }
+			: null
 	}
 
-	return CALLBACK_METHODS.has(name) && isCallback(first)
-		? { method: `.${name}`, callback: first }
-		: null
+	if (!CALLBACK_METHODS.has(name) || !isCallback(first)) {
+		return null
+	}
+
+	const generic =
+		GENERIC_CALLBACK_METHODS.has(name) || (name === 'filter' && hasTypePredicate(first))
+			? `.${name}<T>()`
+			: null
+
+	return { method: `.${name}`, callback: first, generic }
 }
 
 /**
@@ -207,7 +159,8 @@ export const preferInferredTypes = defineRule({
 			callbackParameter:
 				'`{{method}}()` already types this parameter from the array, so drop the annotation.',
 			genericCallbackParameter:
-				'`{{method}}()` already types this parameter from the array, so drop the annotation. To name a type, pass it as the type argument: `{{method}}<T>()`.',
+				'`{{method}}()` already types this parameter from the array, so drop the annotation. To name a type, pass it as the type argument: `{{call}}`.',
+			redundantResultAnnotation: 'The call infers this type, so drop the annotation.',
 			resultAnnotation:
 				'The call infers this type, so drop the annotation. To name the type, pass it as the type argument: `{{call}}`.',
 		},
@@ -222,10 +175,14 @@ export const preferInferredTypes = defineRule({
 				return
 			}
 
-			const call = typeArgumentTarget(annotation.typeAnnotation, initializer)
+			const report = resultReport(annotation.typeAnnotation, initializer)
 
-			if (call !== null) {
-				context.report({ node: annotation, messageId: 'resultAnnotation', data: { call } })
+			if (report !== null) {
+				context.report({
+					node: annotation,
+					messageId: report.messageId,
+					data: { call: report.call },
+				})
 			}
 		}
 
@@ -237,17 +194,17 @@ export const preferInferredTypes = defineRule({
 					return
 				}
 
-				const { method, callback } = target
-
-				const messageId = GENERIC_CALLBACK_METHODS.has(method)
-					? 'genericCallbackParameter'
-					: 'callbackParameter'
+				const { method, callback, generic } = target
 
 				for (const parameter of callback.params) {
 					const annotation = parameterAnnotation(parameter)
 
 					if (annotation !== null) {
-						context.report({ node: annotation, messageId, data: { method } })
+						context.report({
+							node: annotation,
+							messageId: generic === null ? 'callbackParameter' : 'genericCallbackParameter',
+							data: { method, call: generic ?? '' },
+						})
 					}
 				}
 			},

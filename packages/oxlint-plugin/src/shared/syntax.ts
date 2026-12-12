@@ -94,3 +94,40 @@ export function isCallback(node: ESTree.Node | undefined): node is Callback {
 export function hasTypePredicate(node: ESTree.Node | undefined): boolean {
 	return isCallback(node) && node.returnType?.typeAnnotation.type === 'TSTypePredicate'
 }
+
+/** Whether `node` reads through `?.`, so it can be `undefined` whatever the call returns. */
+export function isOptionalChain(node: ESTree.Expression): boolean {
+	let current = node
+
+	while (current.type === 'ParenthesizedExpression') {
+		current = current.expression
+	}
+
+	return current.type === 'ChainExpression'
+}
+
+const READONLY_TYPE_NAMES = new Set(['Readonly', 'ReadonlyArray', 'ReadonlyMap', 'ReadonlySet'])
+
+/** Whether a type says `readonly` anywhere at its top level. */
+export function isReadonlyType(type: ESTree.TSType): boolean {
+	if (type.type === 'TSParenthesizedType') {
+		return isReadonlyType(type.typeAnnotation)
+	}
+
+	if (type.type === 'TSTypeOperator') {
+		return type.operator === 'readonly'
+	}
+
+	if (type.type === 'TSTypeReference') {
+		return type.typeName.type === 'Identifier' && READONLY_TYPE_NAMES.has(type.typeName.name)
+	}
+
+	return (
+		type.type === 'TSTypeLiteral' &&
+		type.members.some(
+			(member) =>
+				(member.type === 'TSIndexSignature' || member.type === 'TSPropertySignature') &&
+				member.readonly,
+		)
+	)
+}

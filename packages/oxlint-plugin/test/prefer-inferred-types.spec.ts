@@ -36,6 +36,10 @@ const valid: RuleTester.TestCases['valid'] = [
 	'const table: { readonly [id: string]: number } = Object.fromEntries(pairs)',
 	// The array doesn't type an explicit `this` parameter
 	'users.map(function (this: Context, user) { return this.prefix + user.name }, context)',
+	// `reduce<T>()` would make the accumulator `readonly` too
+	'const ids: ReadonlyArray<string> = items.reduce((all, item) => all.concat(item.id), [])',
+	// Through `?.` the annotation adds `undefined`, which the type argument can't
+	'const total: number | undefined = items?.reduce((sum, item) => sum + item, 0)',
 ]
 
 const invalid: RuleTester.TestCases['invalid'] = [
@@ -131,6 +135,28 @@ const invalid: RuleTester.TestCases['invalid'] = [
 				data: { method: 'Array.from', call: 'Array.from<T, U>()' },
 			},
 		],
+	},
+	// `reduce<U>()` needs an initial value, so a one-argument `reduce` has no type argument to suggest
+	{
+		code: 'const max: number = numbers.reduce((a, b) => Math.max(a, b))',
+		errors: [{ messageId: 'redundantResultAnnotation' }],
+	},
+	{
+		code: 'numbers.reduce((a: number, b) => a + b)',
+		errors: [{ messageId: 'callbackParameter', data: { method: '.reduce' } }],
+	},
+	// The call already names the type, so the annotation only repeats it
+	{
+		code: 'const names: string[] = users.map<string>((user) => user.name)',
+		errors: [{ messageId: 'redundantResultAnnotation' }],
+	},
+	{
+		code: 'items.reduce<number>((sum: number, item) => sum + item, 0)',
+		errors: [{ messageId: 'callbackParameter', data: { method: '.reduce' } }],
+	},
+	{
+		code: 'Array.from<string, number>(names, (name: string) => name.length)',
+		errors: [{ messageId: 'callbackParameter', data: { method: 'Array.from' } }],
 	},
 ]
 

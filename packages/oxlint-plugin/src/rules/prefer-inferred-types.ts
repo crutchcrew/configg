@@ -6,6 +6,8 @@ import {
 	isArrayType,
 	isCallback,
 	isGlobalName,
+	isOptionalChain,
+	isReadonlyType,
 	isStringRecordType,
 	methodCall,
 } from '../shared/syntax.ts'
@@ -28,9 +30,6 @@ const CALLBACK_METHODS = new Set([
 	'toSorted',
 ])
 
-/** Callback methods whose type parameter is what the callback returns, which is where a type for it belongs. */
-const GENERIC_CALLBACK_METHODS = new Set(['flatMap', 'map', 'reduce', 'reduceRight'])
-
 /** Array methods whose type parameter is the result's element type. */
 const ELEMENT_TYPE_METHODS = new Set(['flatMap', 'map'])
 
@@ -45,9 +44,39 @@ function arrayFromCall(call: ESTree.CallExpression): string {
 	return call.arguments.length > 1 ? 'Array.from<T, U>()' : 'Array.from<T>()'
 }
 
+/** Whether the call has a type parameter that a type for its callback or result can move into. */
+function hasTypeArguments(call: ESTree.CallExpression): boolean {
+	return call.typeArguments !== null && call.typeArguments !== undefined
+}
+
+function takesTypeArgument(name: string, call: ESTree.CallExpression): boolean {
+	if (hasTypeArguments(call)) {
+		return false
+	}
+
+	// `reduce<U>()` is the overload with an initial value
+	if (RESULT_TYPE_METHODS.has(name)) {
+		return call.arguments.length > 1
+	}
+
+	// `filter<S>()` is the overload for a type-predicate callback
+	if (name === 'filter') {
+		return hasTypePredicate(call.arguments[0])
+	}
+
+	return ELEMENT_TYPE_METHODS.has(name)
+}
+
 interface ResultReport {
 	readonly messageId: 'resultAnnotation' | 'redundantResultAnnotation'
 	readonly call: string
+}
+
+// Without a type parameter to move into, or with the type argument already written, the annotation only repeats
+function annotationReport(rewrite: string, movable: boolean): ResultReport {
+	return movable
+		? { messageId: 'resultAnnotation', call: rewrite }
+		: { messageId: 'redundantResultAnnotation', call: rewrite }
 }
 
 /**
@@ -64,26 +93,28 @@ function resultReport(type: ESTree.TSType, initializer: ESTree.Expression): Resu
 
 	const { name, object, call } = target
 
-	if (RESULT_TYPE_METHODS.has(name) || (ELEMENT_TYPE_METHODS.has(name) && isArrayType(type))) {
-		return { messageId: 'resultAnnotation', call: `.${name}<T>()` }
+	if (RESULT_TYPE_METHODS.has(name)) {
+		// `reduce<T>()` would make a `readonly` accumulator, and the annotation on `items?.reduce()` adds `undefined`
+		if (isReadonlyType(type) || isOptionalChain(initializer)) {
+			return null
+		}
+
+		return annotationReport(`.${name}<T>()`, takesTypeArgument(name, call))
 	}
 
-	// `filter<S>()` only exists for a type-predicate callback; for any other, the call already returns the array's type
-	if (name === 'filter' && isArrayType(type)) {
-		return hasTypePredicate(call.arguments[0])
-			? { messageId: 'resultAnnotation', call: '.filter<T>()' }
-			: { messageId: 'redundantResultAnnotation', call: '.filter()' }
+	if ((ELEMENT_TYPE_METHODS.has(name) || name === 'filter') && isArrayType(type)) {
+		return annotationReport(`.${name}<T>()`, takesTypeArgument(name, call))
 	}
 
 	if (ARRAY_STATIC_METHODS.has(name) && isGlobalName(object, 'Array') && isArrayType(type)) {
-		return {
-			messageId: 'resultAnnotation',
-			call: name === 'from' ? arrayFromCall(call) : `Array.${name}<T>()`,
-		}
+		return annotationReport(
+			name === 'from' ? arrayFromCall(call) : `Array.${name}<T>()`,
+			!hasTypeArguments(call),
+		)
 	}
 
 	if (name === 'fromEntries' && isGlobalName(object, 'Object') && isStringRecordType(type)) {
-		return { messageId: 'resultAnnotation', call: 'Object.fromEntries<T>()' }
+		return annotationReport('Object.fromEntries<T>()', !hasTypeArguments(call))
 	}
 
 	return null
@@ -125,7 +156,11 @@ function typedCallback(node: ESTree.CallExpression): TypedCallback | null {
 
 	if (name === 'from' && isGlobalName(object, 'Array')) {
 		return isCallback(second)
-			? { method: 'Array.from', callback: second, generic: arrayFromCall(call) }
+			? {
+					method: 'Array.from',
+					callback: second,
+					generic: hasTypeArguments(call) ? null : arrayFromCall(call),
+				}
 			: null
 	}
 
@@ -133,10 +168,7 @@ function typedCallback(node: ESTree.CallExpression): TypedCallback | null {
 		return null
 	}
 
-	const generic =
-		GENERIC_CALLBACK_METHODS.has(name) || (name === 'filter' && hasTypePredicate(first))
-			? `.${name}<T>()`
-			: null
+	const generic = takesTypeArgument(name, call) ? `.${name}<T>()` : null
 
 	return { method: `.${name}`, callback: first, generic }
 }

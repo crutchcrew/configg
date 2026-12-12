@@ -6,6 +6,7 @@ export const ROOT = join(import.meta.dir, '..')
 export interface Manifest {
 	name: string
 	version: string
+	dependencies?: Record<string, string>
 }
 
 export interface Workspace {

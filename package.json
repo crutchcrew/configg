@@ -1,6 +1,6 @@
 {
 	"name": "@configg/bases",
-	"version": "0.1.18",
+	"version": "0.1.19",
 	"description": "All @configg presets in one package: oxc, prettier and tsconfig",
 	"keywords": [
 		"config",
@@ -54,6 +54,7 @@
 		"version:set": "bun scripts/versions.ts set"
 	},
 	"dependencies": {
+		"@configg/oxlint-plugin": "0.1.19",
 		"@oxlint/plugins": "^1.83.0",
 		"@tsconfig/bases": "^1.0.28"
 	},

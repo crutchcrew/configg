@@ -11,12 +11,13 @@ The presets ship as TypeScript and JSON source. There is no build step, so use t
 
 ## Packages
 
-| Package                                    | Version                                                                                                   | What it configures                                          |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| [`@configg/oxc`](./packages/oxc)           | [![npm](https://img.shields.io/npm/v/@configg/oxc)](https://www.npmjs.com/package/@configg/oxc)           | `oxfmt` (`/fmt`) and `oxlint` (`/lint`) presets             |
-| [`@configg/prettier`](./packages/prettier) | [![npm](https://img.shields.io/npm/v/@configg/prettier)](https://www.npmjs.com/package/@configg/prettier) | Prettier presets and `combine()`                            |
-| [`@configg/tsconfig`](./packages/tsconfig) | [![npm](https://img.shields.io/npm/v/@configg/tsconfig)](https://www.npmjs.com/package/@configg/tsconfig) | Strictest `tsconfig` presets for Bun and Vite               |
-| `@configg/bases` (this repo's root)        | [![npm](https://img.shields.io/npm/v/@configg/bases)](https://www.npmjs.com/package/@configg/bases)       | All of the above under one name, straight from `packages/*` |
+| Package                                              | Version                                                                                                             | What it configures                                          |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| [`@configg/oxc`](./packages/oxc)                     | [![npm](https://img.shields.io/npm/v/@configg/oxc)](https://www.npmjs.com/package/@configg/oxc)                     | `oxfmt` (`/fmt`) and `oxlint` (`/lint`) presets             |
+| [`@configg/oxlint-plugin`](./packages/oxlint-plugin) | [![npm](https://img.shields.io/npm/v/@configg/oxlint-plugin)](https://www.npmjs.com/package/@configg/oxlint-plugin) | The `configg` oxlint plugin, which the base presets turn on |
+| [`@configg/prettier`](./packages/prettier)           | [![npm](https://img.shields.io/npm/v/@configg/prettier)](https://www.npmjs.com/package/@configg/prettier)           | Prettier presets and `combine()`                            |
+| [`@configg/tsconfig`](./packages/tsconfig)           | [![npm](https://img.shields.io/npm/v/@configg/tsconfig)](https://www.npmjs.com/package/@configg/tsconfig)           | Strictest `tsconfig` presets for Bun and Vite               |
+| `@configg/bases` (this repo's root)                  | [![npm](https://img.shields.io/npm/v/@configg/bases)](https://www.npmjs.com/package/@configg/bases)                 | All of the above under one name, straight from `packages/*` |
 
 Install only what you use, or install `@configg/bases` and import everything from it:
 
@@ -78,7 +79,7 @@ const called = fmt.client.with({ sortTailwindcss: { stylesheet: './src/main.css'
 ### Presets
 
 - `oxfmt` exports `configs`: `client` (Tailwind class sorting, import grouping with `react`, `components` and `utils` groups), `scripts` (shared base with import grouping, for tooling and config files) and `server` (same as `scripts`). Built-ins, including `bun` and `bun:*`, come first (after `react` in `client`), then packages, internal and `#/` paths, and relative paths.
-- `oxlint` exports two base presets in `configs`, `client` (browser env) and `scripts` (Node env), and add-on presets: `react`, `vitest` (Vitest and Testing Library rules for spec files), `antiSlop` and `bunTest`. List them in `extends`, base first: `extends: [configs.client, react, vitest]`. Before 0.1.17, `client` included React and Vitest.
+- `oxlint` exports two base presets in `configs`, `client` (browser env) and `scripts` (Node env), and add-on presets: `react`, `vitest` (Vitest and Testing Library rules for spec files), `antiSlop` and `bunTest`. List them in `extends`, base first: `extends: [configs.client, react, vitest]`. Before 0.1.17, `client` included React and Vitest. Since 0.1.19, both base presets turn on [`configg/prefer-inferred-types`](./packages/oxlint-plugin/docs/rules/prefer-inferred-types.md) from `@configg/oxlint-plugin`.
 - `prettier` exports `config` (the same options as oxfmt), one preset per plugin (`sortImports`, `astro`, `svelte`, `tailwind`) and `combine()` to merge them: `combine(config, sortImports, tailwind({ tailwindStylesheet: './src/main.css' }))`. See [its README](./packages/prettier/README.md).
 - `tsconfig/bun` (`strictest` + Bun), `tsconfig/vite` (`strictest` + Vite/React) and `tsconfig/client` (`vite` with ambient `types` cleared, so a package only picks up the `@types/*` it asks for).
 

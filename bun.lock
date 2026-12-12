@@ -5,6 +5,7 @@
     "": {
       "name": "configg",
       "dependencies": {
+        "@configg/oxlint-plugin": "0.1.19",
         "@oxlint/plugins": "^1.83.0",
         "@tsconfig/bases": "^1.0.28",
       },
@@ -44,8 +45,9 @@
     },
     "packages/oxc": {
       "name": "@configg/oxc",
-      "version": "0.1.12",
+      "version": "0.1.19",
       "dependencies": {
+        "@configg/oxlint-plugin": "0.1.19",
         "@oxlint/plugins": "^1.83.0",
       },
       "peerDependencies": {
@@ -61,9 +63,16 @@
         "oxlint-tsgolint",
       ],
     },
+    "packages/oxlint-plugin": {
+      "name": "@configg/oxlint-plugin",
+      "version": "0.1.19",
+      "dependencies": {
+        "@oxlint/plugins": "^1.83.0",
+      },
+    },
     "packages/prettier": {
       "name": "@configg/prettier",
-      "version": "0.1.12",
+      "version": "0.1.19",
       "peerDependencies": {
         "@ianvs/prettier-plugin-sort-imports": "^4",
         "prettier": "^3.5.0",
@@ -80,7 +89,7 @@
     },
     "packages/tsconfig": {
       "name": "@configg/tsconfig",
-      "version": "0.1.12",
+      "version": "0.1.19",
       "dependencies": {
         "@tsconfig/bases": "^1.0.28",
       },
@@ -103,6 +112,8 @@
     "@cacheable/utils": ["@cacheable/utils@2.5.0", "", { "dependencies": { "hashery": "^1.5.1", "keyv": "^5.6.0" } }, "sha512-buipgOVDkkPXNR5+xBpDw7Zk2n1EvU7qBJCNUcL7rhQ//kfpOXPAvQ511Os0vpLYJ1pZnvudNytkQt2hst3wqA=="],
 
     "@configg/oxc": ["@configg/oxc@workspace:packages/oxc"],
+
+    "@configg/oxlint-plugin": ["@configg/oxlint-plugin@workspace:packages/oxlint-plugin"],
 
     "@configg/prettier": ["@configg/prettier@workspace:packages/prettier"],
 
@@ -619,6 +630,8 @@
     "yuku-core": ["yuku-core@0.19.0", "", { "dependencies": { "@yuku-toolchain/types": "^0.19.0" }, "optionalDependencies": { "@yuku-core/binding-android-arm64": "0.19.0", "@yuku-core/binding-darwin-arm64": "0.19.0", "@yuku-core/binding-darwin-x64": "0.19.0", "@yuku-core/binding-freebsd-x64": "0.19.0", "@yuku-core/binding-linux-arm-gnu": "0.19.0", "@yuku-core/binding-linux-arm-musl": "0.19.0", "@yuku-core/binding-linux-arm64-gnu": "0.19.0", "@yuku-core/binding-linux-arm64-musl": "0.19.0", "@yuku-core/binding-linux-x64-gnu": "0.19.0", "@yuku-core/binding-linux-x64-musl": "0.19.0", "@yuku-core/binding-win32-arm64": "0.19.0", "@yuku-core/binding-win32-x64": "0.19.0" } }, "sha512-kYK9e1XdfirNhkipzW0wmMcSWcVF/CWnuugodfVYRCUwvoBefweL9HzB96OiKEhsx78V5WbUxbJqlizMX869Qg=="],
 
     "yuku-parser": ["yuku-parser@0.19.0", "", { "dependencies": { "@yuku-toolchain/types": "^0.19.0", "yuku-core": "0.19.0" } }, "sha512-XrBh9ZiQK5mJVRxZBAvD6LwRyAYrK3MFtH3+onyuxFL5hFD44EC3QOmIC1FjTj6H2MMwq46/NAI+NZxLZPZgxg=="],
+
+    "@configg/oxlint-plugin/@oxlint/plugins": ["@oxlint/plugins@1.94.0", "", {}, "sha512-YT6htikBOBQ00XDxZpRZLZ0anEDo7h9s4+YvjRU0/Ng/cLd0D6SZQ3tsms4g/GDer/z8UKlegC5iptEfyRXJcw=="],
 
     "@eslint-community/eslint-utils/eslint-visitor-keys": ["eslint-visitor-keys@3.4.3", "", {}, "sha512-wpc+LXeiyiisxPlEkUzU6svyS1frIO3Mgxj1fdy7Pm8Ygzguax2N3Fa/D/ag1WqbOprdI+uY6wMUl8/a2G+iag=="],
 

@@ -97,7 +97,11 @@ export const preferTemplateCoercion = defineRule({
 				context.report({
 					node,
 					messageId: 'templateCoercion',
-					fix: (fixer) => fixer.replaceText(node, `${guard}${template}`),
+					// A comment in the call, such as a lint directive, would be lost, so leave those to hand
+					fix: (fixer) =>
+						sourceCode.getCommentsInside(node).length > 0
+							? null
+							: fixer.replaceText(node, `${guard}${template}`),
 				})
 			},
 		}

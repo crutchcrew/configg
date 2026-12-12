@@ -68,6 +68,12 @@ const invalid: RuleTester.TestCases['invalid'] = [
 		output: '`${value}`.trim()',
 		errors: [{ messageId: 'templateCoercion' }],
 	},
+	// The fix would drop the comment
+	{
+		code: 'const text = String(/* why */ value)',
+		output: null,
+		errors: [{ messageId: 'templateCoercion' }],
+	},
 	// A `;` in an unbraced body would empty it
 	{
 		code: 'if (ready) String(value).trim()\nelse String(other).trim()',

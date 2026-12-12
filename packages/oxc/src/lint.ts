@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url'
+
 import type { OxlintConfig } from 'oxlint'
 
 import { definePresets } from './preset.ts'
@@ -10,7 +12,15 @@ const antiSlopPlugin = { name: 'anti-slop', specifier: `${import.meta.dirname}/a
 
 const bunTestPlugin = { name: 'bun:test', specifier: `${import.meta.dirname}/bun-test/index.ts` }
 
+// Resolved from this package's dependencies, so oxlint finds it however the preset was installed
+const configgPlugin = {
+	name: 'configg',
+	specifier: fileURLToPath(import.meta.resolve('@configg/oxlint-plugin')),
+}
+
 const sharedRules = {
+	// Array method callbacks take their parameter types from the call; a named result type goes in its type argument
+	'configg/prefer-inferred-types': 'error',
 	// Only the first line of a wrapped `//` comment needs a capital. Tool pragmas that must stay lowercase are skipped;
 	// oxlint already skips its own and ESLint's directives, `prettier-ignore`, `istanbul` and `jshint`.
 	'eslint/capitalized-comments': [
@@ -219,6 +229,7 @@ export const configs = {
 				files: ['**/*'],
 			},
 		],
+		jsPlugins: [configgPlugin],
 		plugins: ['eslint', 'oxc', 'typescript', 'unicorn'],
 		rules: {
 			...sharedRules,
@@ -243,6 +254,7 @@ export const configs = {
 	scripts: preset({
 		categories,
 		options,
+		jsPlugins: [configgPlugin],
 		overrides: [
 			{
 				env: {

@@ -1,0 +1,39 @@
+{
+	"name": "@configg/oxlint-plugin",
+	"version": "0.1.19",
+	"description": "Oxlint rules that keep types coming from inference",
+	"keywords": [
+		"lint",
+		"oxc",
+		"oxlint",
+		"oxlint-plugin",
+		"typescript"
+	],
+	"homepage": "https://github.com/crutchcrew/configg/tree/main/packages/oxlint-plugin#readme",
+	"bugs": {
+		"url": "https://github.com/crutchcrew/configg/issues"
+	},
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/crutchcrew/configg.git",
+		"directory": "packages/oxlint-plugin"
+	},
+	"files": [
+		"docs",
+		"src"
+	],
+	"type": "module",
+	"sideEffects": false,
+	"exports": {
+		".": "./src/index.ts",
+		"./package.json": "./package.json"
+	},
+	"publishConfig": {
+		"access": "public",
+		"provenance": true
+	},
+	"dependencies": {
+		"@oxlint/plugins": "^1.83.0"
+	}
+}

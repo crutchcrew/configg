@@ -18,7 +18,11 @@ export default defineConfig({
 		overrides: [
 			{
 				// Rule code narrows AST nodes that are often absent: optional chaining and null are the natural fit
-				files: ['packages/oxc/src/bun-test/**', 'packages/oxc/test/**'],
+				files: [
+					'packages/oxc/src/bun-test/**',
+					'packages/oxc/test/**',
+					'packages/oxlint-plugin/**',
+				],
 				rules: {
 					'eslint/no-ternary': 'off',
 					'eslint/no-undefined': 'off',

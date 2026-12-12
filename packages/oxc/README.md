@@ -57,6 +57,8 @@ Base presets, in `configs`:
 - `client`: browser env, type-aware, with rules relaxed for component code.
 - `scripts`: Node env, type-aware, for tooling and config files.
 
+Both load the `configg` plugin from [`@configg/oxlint-plugin`](../oxlint-plugin) and turn on its rule [`configg/prefer-inferred-types`](../oxlint-plugin/docs/rules/prefer-inferred-types.md) as an error. It reports annotations that array methods already infer: callback parameter types, and result annotations whose type belongs in the call's type argument (`.map<T>()`). The plugin ships as TypeScript, so run oxlint under Bun.
+
 Add-on presets, each listed after a base preset:
 
 - `react`: the React plugin, React rule settings and a `**/*.tsx` override.

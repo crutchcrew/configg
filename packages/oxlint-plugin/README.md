@@ -20,7 +20,11 @@ import { defineConfig } from 'oxlint'
 
 export default defineConfig({
 	jsPlugins: ['@configg/oxlint-plugin'],
-	rules: { 'configg/prefer-inferred-types': 'error' },
+	rules: {
+		'configg/prefer-inferred-types': 'error',
+		'configg/prefer-string-literals': 'error',
+		'configg/prefer-template-coercion': 'error',
+	},
 })
 ```
 
@@ -28,6 +32,8 @@ The plugin ships as TypeScript, so run oxlint under Bun (`bunx --bun oxlint`): N
 
 ## Rules
 
-| Rule                                                             | What it reports                                                                                          |
-| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| [`prefer-inferred-types`](./docs/rules/prefer-inferred-types.md) | Annotations on array method callback parameters, and result annotations that belong in the type argument |
+| Rule                                                                   | What it reports                                                                                          |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| [`prefer-inferred-types`](./docs/rules/prefer-inferred-types.md)       | Annotations on array method callback parameters, and result annotations that belong in the type argument |
+| [`prefer-string-literals`](./docs/rules/prefer-string-literals.md)     | Template literals with no placeholder, tag or line break. Fixable                                        |
+| [`prefer-template-coercion`](./docs/rules/prefer-template-coercion.md) | `String(value)` calls, which a template literal replaces. Fixable                                        |

@@ -31,6 +31,13 @@ export default defineConfig({
 				},
 			},
 			{
+				// Rule tests hold source code in strings, template placeholders included
+				files: ['packages/oxlint-plugin/test/**'],
+				rules: {
+					'eslint/no-template-curly-in-string': 'off',
+				},
+			},
+			{
 				files: ['scripts/**'],
 				rules: {
 					'eslint/max-statements': 'off',

@@ -57,7 +57,13 @@ Base presets, in `configs`:
 - `client`: browser env, type-aware, with rules relaxed for component code.
 - `scripts`: Node env, type-aware, for tooling and config files.
 
-Both load the `configg` plugin from [`@configg/oxlint-plugin`](../oxlint-plugin) and turn on its rule [`configg/prefer-inferred-types`](../oxlint-plugin/docs/rules/prefer-inferred-types.md) as an error. It reports annotations that array methods already infer: callback parameter types, and result annotations whose type belongs in the call's type argument (`.map<T>()`). The plugin ships as TypeScript, so run oxlint under Bun.
+Both load the `configg` plugin from [`@configg/oxlint-plugin`](../oxlint-plugin) and turn on its rules as errors. The plugin ships as TypeScript, so run oxlint under Bun.
+
+- [`configg/prefer-inferred-types`](../oxlint-plugin/docs/rules/prefer-inferred-types.md) reports annotations that array methods already infer: callback parameter types, and result annotations whose type belongs in the call's type argument (`.map<T>()`).
+- [`configg/prefer-template-coercion`](../oxlint-plugin/docs/rules/prefer-template-coercion.md) fixes `String(value)` to `` `${value}` ``, which `typescript/restrict-template-expressions` checks.
+- [`configg/prefer-string-literals`](../oxlint-plugin/docs/rules/prefer-string-literals.md) fixes a template literal with no placeholder, tag or line break to a quoted string.
+
+Since 0.1.20, `eslint/prefer-template` is an error too, so string concatenation becomes a template literal, and `eslint/no-implicit-coercion` no longer suggests `String(value)` for `'' + value`.
 
 Add-on presets, each listed after a base preset:
 

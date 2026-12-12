@@ -1,6 +1,6 @@
 {
 	"name": "@configg/oxlint-plugin",
-	"version": "0.1.19",
+	"version": "0.1.20",
 	"description": "Oxlint rules that keep types coming from inference",
 	"keywords": [
 		"lint",
